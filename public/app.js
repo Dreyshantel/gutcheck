@@ -56,12 +56,17 @@ $("#search").addEventListener("submit", async (e) => {
     if (!r.matches.length) {
       $("#matches").innerHTML = `<div class="err">No Solana token called “${esc(q)}” found. Try pasting its address instead.</div>`;
     } else {
-      $("#matches").innerHTML = r.matches
-        .map(
-          (m) =>
-            `<button data-mint="${esc(m.address)}"><span><b>${esc(m.symbol)}</b> ${esc(m.name)} <span class="fine mono">${short(m.address)}</span></span><span class="fine">${usd(m.reserveUsd)} liquidity</span></button>`,
-        )
-        .join("");
+      const warn = r.sameName
+        ? `<div class="same-name">Several tokens share this name. Anyone can copy a name, so copycats are common. The one listed on CoinGecko is usually the original: check its address.</div>`
+        : "";
+      $("#matches").innerHTML =
+        warn +
+        r.matches
+          .map(
+            (m) =>
+              `<button data-mint="${esc(m.address)}"><span><b>${esc(m.symbol)}</b> ${esc(m.name)} <span class="fine mono">${short(m.address)}</span>${m.listed ? ' <span class="listed">Listed on CoinGecko</span>' : ""}</span><span class="fine">${m.holders !== null ? `${m.holders.toLocaleString("en-US")} holders · ` : ""}${usd(m.reserveUsd)} in pools</span></button>`,
+          )
+          .join("");
     }
     $("#matches").classList.remove("hidden");
   } catch (err) {

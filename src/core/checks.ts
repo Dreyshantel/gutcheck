@@ -307,7 +307,8 @@ export function evaluate(x: Inputs): { checks: Check[]; verdict: Verdict; establ
         const fall = change !== null && change <= LIMITS.dropWarn;
         const dumping = sellers >= 20 && sellers >= buyers * 2;
         status = drop ? "bad" : fall || dumping ? "warn" : "ok";
-        answer = `In the last day, ${sellers.toLocaleString("en-US")} people sold and ${buyers.toLocaleString("en-US")} bought${change !== null ? `; the price is ${change >= 0 ? "up" : "down"} ${pct(Math.abs(change))}` : ""}.`;
+        const people = (n: number) => `${n.toLocaleString("en-US")} ${n === 1 ? "person" : "people"}`;
+        answer = `In the last day, ${people(sellers)} sold and ${buyers.toLocaleString("en-US")} bought${change !== null ? `; the price is ${change >= 0 ? "up" : "down"} ${pct(Math.abs(change))}` : ""}.`;
       }
     }
     checks.push({

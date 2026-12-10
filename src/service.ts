@@ -30,6 +30,12 @@ export interface Report {
 /** Tokens a wallet scan skips: stablecoins and wrapped SOL need no gut check. */
 const SKIP_IN_SCAN = new Set([USDC_MINT, "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB", "So11111111111111111111111111111111111111112"]);
 
+export interface SearchMatch extends CgSearchHit {
+  /** Listed on CoinGecko (has a CoinGecko coin page). */
+  listed: boolean;
+  holders: number | null;
+}
+
 /** Wallet scan limits: tokens priced, tokens fully checked. */
 const MAX_PRICED = 150;
 const MAX_CHECKED = 20;
@@ -57,11 +63,21 @@ export class Service {
   }
 
   /** A mint address, or a name/ticker to look up. */
-  async resolve(query: string): Promise<{ mint: string } | { matches: CgSearchHit[] }> {
+  async resolve(query: string): Promise<{ mint: string } | { matches: SearchMatch[]; sameName: boolean }> {
     const q = query.trim();
     if (isSolanaAddress(q)) return { mint: q };
     if (q.length < 2) throw new UserFacingError("Type at least 2 letters of the name, or paste the token's address.", 400);
-    return { matches: await this.cg.search(q) };
+    const hits = await this.cg.search(q);
+    // Anyone can copy a name: flag which results CoinGecko lists, and put those first.
+    const infos = await mapLimit(hits, 4, (h) => this.cg.tokenInfo(h.address));
+    const matches: SearchMatch[] = hits.map((h, i) => ({
+      ...h,
+      listed: Boolean(infos[i]?.coingeckoCoinId),
+      holders: infos[i]?.holderCount ?? null,
+    }));
+    matches.sort((a, b) => Number(b.listed) - Number(a.listed) || b.reserveUsd - a.reserveUsd);
+    const names = matches.map((m) => m.symbol.toLowerCase());
+    return { matches, sameName: names.length !== new Set(names).size };
   }
 
   async check(mint: string): Promise<Report> {

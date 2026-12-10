@@ -222,5 +222,6 @@ describe("market checks", () => {
     expect(check({ pools: [pool({ priceChange24hPct: -60 })] }, "pressure").status).toBe("bad");
     expect(check({ pools: [pool({ sellers24h: 60, buyers24h: 20 })] }, "pressure").status).toBe("warn");
     expect(check({ pools: [pool({ buys24h: 0, sells24h: 0 })] }, "pressure").answer).toBe("Nobody has traded it in the last 24 hours.");
+    expect(check({ pools: [pool({ sellers24h: 1, buyers24h: 1, priceChange24hPct: -0.3 })] }, "pressure").answer).toBe("In the last day, 1 person sold and 1 bought; the price is down 0.3%.");
   });
 });
