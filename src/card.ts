@@ -95,7 +95,11 @@ export function reportSvg(r: Pick<Report, "name" | "symbol" | "mint" | "verdict"
   parts.push(`<text x="${w - pad}" y="${h - 32}" text-anchor="end" font-family="Inter" font-size="24" fill="#5f6b66">Data: CoinGecko · Solana · Jupiter</text>`);
 
   parts.push(`<text x="${pad}" y="${pad + 26}" font-family="Inter" font-weight="600" font-size="26" letter-spacing="2" fill="${t.ink}">GUTCHECK VERDICT · ${esc(name.toUpperCase())}</text>`);
-  parts.push(`<text x="${pad}" y="${pad + 118}" font-family="Inter" font-weight="800" font-size="${shape === "wide" ? 92 : 104}" fill="#17201d">${esc(r.verdict.title)}</text>`);
+  // On the wide card the title must stop before the ten dots (which start ~380px from the right edge).
+  const maxTitle = shape === "wide" ? 92 : 104;
+  const room = shape === "wide" ? w - pad - 380 - pad : w - 2 * pad;
+  const titleSize = Math.min(maxTitle, Math.floor(room / (r.verdict.title.length * 0.6)));
+  parts.push(`<text x="${pad}" y="${pad + 118}" font-family="Inter" font-weight="800" font-size="${titleSize}" fill="#17201d">${esc(r.verdict.title)}</text>`);
   parts.push(`<text x="${pad}" y="${pad + 168}" font-family="Inter" font-size="30" fill="#5f6b66">${esc(full)}${full ? " · " : ""}${passed} of ${r.checks.length} checks passed</text>`);
 
   if (shape === "wide") {
