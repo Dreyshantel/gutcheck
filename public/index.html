@@ -22,12 +22,17 @@
   <main>
     <section class="hero" id="hero">
       <h1>Check a Solana token<br />before you buy it.</h1>
-      <p class="lede">Paste a token address or type a name. Ten checks, plain answers, in about five seconds.</p>
+      <p class="lede">About to buy a token you saw online? Paste it here first. Ten plain answers and a clear verdict in about five seconds. Free, no sign-up.</p>
       <form id="search" class="search" autocomplete="off">
-        <input id="q" name="q" placeholder="Token address (CA), name or ticker" aria-label="Token address, name or ticker" spellcheck="false" />
+        <input id="q" name="q" placeholder="Paste a token address, or type a name like Bonk" aria-label="Token address or name" spellcheck="false" />
         <button type="submit" class="primary">Check</button>
       </form>
       <div id="matches" class="matches hidden"></div>
+      <details class="help">
+        <summary>What's a token address, and where do I find it?</summary>
+        <p>Every Solana token has an address: a long code of letters and numbers, like <span class="mono">DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263</span>. People also call it the "CA" (contract address). It's the only reliable way to name a token, because anyone can copy a name like "Bonk".</p>
+        <p>You'll find it in the post or chat that told you about the token, on the token's page in your wallet app (Phantom: tap the token, then copy its address), or on sites like pump.fun and DexScreener. Don't have one? Type the name instead, or try one of the tokens below.</p>
+      </details>
       <div class="try">
         <div class="try-row"><span class="try-label">Trending</span><span id="try-trending" class="chips"></span></div>
         <div class="try-row"><span class="try-label">Just launched</span><span id="try-fresh" class="chips"></span></div>
@@ -40,9 +45,9 @@
     <section class="how">
       <h2>What GutCheck looks at</h2>
       <div class="how-grid">
-        <div><b>On the Solana chain</b><p>Read live from the token's mint account: can more be minted, can your tokens be frozen or taken, and are there transfer fees or transfer programs.</p></div>
-        <div><b>A sell test</b><p>A Jupiter quote to buy $100, then a quote to sell it straight back. No trade is made. It shows whether you can get out, and what it costs.</p></div>
-        <div><b>CoinGecko market data</b><p>Pools, liquidity, age, top holders, creator holdings and 24-hour buying and selling from CoinGecko's onchain API.</p></div>
+        <div><b>The token's own rules</b><p>Read live from the Solana blockchain: can someone make more of it, lock your tokens, take them from your wallet, or charge a fee when you sell.</p></div>
+        <div><b>A "can I get out?" test</b><p>We ask Jupiter, Solana's biggest trading service, what you'd get for buying $100 and selling it straight back. Nothing is actually bought.</p></div>
+        <div><b>How it's really trading</b><p>From CoinGecko: how much money is behind it, how old it is, who owns most of it, and whether people are rushing to sell.</p></div>
       </div>
       <p class="fine">GutCheck is information, not financial advice. A clean result isn't a guarantee: scams change fast. Never buy more than you can afford to lose.</p>
     </section>
@@ -57,7 +62,7 @@
   <dialog id="addr-dialog">
     <form method="dialog">
       <h3>Scan a wallet</h3>
-      <p class="fine">No Solana wallet extension found. Paste any wallet address to scan its tokens (read-only).</p>
+      <p class="fine">No wallet app found in this browser. Paste your wallet's address instead (in Phantom: tap your account name at the top to copy it). GutCheck only reads which tokens the wallet holds: nothing to sign, nothing leaves your wallet.</p>
       <input id="addr-input" placeholder="Wallet address" spellcheck="false" />
       <div class="dlg-btns"><button value="cancel" class="ghost">Cancel</button><button value="ok" class="primary">Scan</button></div>
     </form>

@@ -54,7 +54,7 @@ $("#search").addEventListener("submit", async (e) => {
     const r = await api(`/api/resolve?q=${encodeURIComponent(q)}`);
     if (r.mint) return checkToken(r.mint);
     if (!r.matches.length) {
-      $("#matches").innerHTML = `<div class="err">No Solana token found for “${esc(q)}”. Try pasting its address.</div>`;
+      $("#matches").innerHTML = `<div class="err">No Solana token called “${esc(q)}” found. Try pasting its address instead.</div>`;
     } else {
       $("#matches").innerHTML = r.matches
         .map(
@@ -99,7 +99,7 @@ async function checkToken(mint, push = true) {
   const el = $("#report");
   show("#report");
   loading(el, "Checking CoinGecko, the Solana chain and Jupiter…");
-  if (push) history.pushState({ mint }, "", `/?t=${mint}`);
+  if (push) history.pushState({ mint }, "", `/t/${mint}`);
   el.scrollIntoView({ behavior: "smooth", block: "start" });
   try {
     const r = await api(`/api/check/${mint}`);
@@ -126,9 +126,9 @@ function renderReport(r) {
     .join("");
   const pools = r.topPools.length
     ? `<table class="rows">${r.topPools
-        .map((p) => `<tr><td>${esc(p.name)}<div class="fine">${esc(p.dex)}</div></td><td class="r">${usd(p.reserveUsd)}<div class="fine">${usd(p.volume24hUsd)} 24h vol</div></td></tr>`)
+        .map((p) => `<tr><td>${esc(p.name)}<div class="fine">${esc(p.dex)}</div></td><td class="r">${usd(p.reserveUsd)}<div class="fine">${usd(p.volume24hUsd)} traded today</div></td></tr>`)
         .join("")}</table>`
-    : '<p class="fine">No pools found.</p>';
+    : '<p class="fine">Nowhere to trade it.</p>';
   const holders = r.topHolders.length
     ? `<table class="rows">${r.topHolders
         .slice(0, 6)
@@ -137,7 +137,7 @@ function renderReport(r) {
             `<tr><td>${i + 1}. <a class="mono" href="https://solscan.io/account/${esc(h.address)}" target="_blank" rel="noopener">${short(h.address)}</a>${h.label ? ` <span class="fine">${esc(h.label)}</span>` : ""}</td><td class="r">${h.pct.toFixed(2)}%</td></tr>`,
         )
         .join("")}</table>`
-    : '<p class="fine">Top holders need a CoinGecko API key.</p>';
+    : '<p class="fine">Not available for this token.</p>';
 
   $("#report").innerHTML = `
     <div class="verdict ${r.verdict.level}">
@@ -146,28 +146,29 @@ function renderReport(r) {
         <div class="v-label">GutCheck verdict</div>
         <div class="v-title">${esc(r.verdict.title)}</div>
         <div class="v-summary">${esc(r.verdict.summary)}</div>
+        <div class="v-advice">${esc(r.verdict.advice)}</div>
         <div class="v-name"><b>${esc(r.name)}</b> ${esc(r.symbol)} · <span class="mono">${short(r.mint)}</span></div>
       </div>
       <div class="v-score"><b>${counts.ok}/${r.checks.length}</b><span>checks passed</span></div>
     </div>
     <div class="facts">
       <div class="fact"><span>Price</span><b>${usd(r.priceUsd)}</b></div>
-      <div class="fact"><span>Liquidity</span><b>${usd(r.liquidityUsd)}</b></div>
+      <div class="fact" title="Money in the markets where this token trades. More means steadier prices."><span>Money behind it</span><b>${usd(r.liquidityUsd)}</b></div>
       <div class="fact"><span>Warnings</span><b>${counts.bad} serious · ${counts.warn} minor</b></div>
-      ${r.gtScore !== null ? `<div class="fact"><span>CoinGecko trust score</span><b>${Math.round(r.gtScore)}/100</b></div>` : ""}
+      ${r.gtScore !== null ? `<div class="fact" title="CoinGecko's own score for this token, based on its trading, age, holders and information."><span>CoinGecko score</span><b>${Math.round(r.gtScore)} out of 100</b></div>` : ""}
     </div>
     ${r.missing.length ? `<p class="fine">Couldn't reach: ${esc(r.missing.join(", "))}. Those checks show “?”.</p>` : ""}
     <ul class="checks">${checks}</ul>
     <div class="cols">
-      <div class="panel"><h3>Biggest pools</h3>${pools}${ATTRIB}</div>
+      <div class="panel"><h3>Where it trades</h3>${pools}${ATTRIB}</div>
       <div class="panel"><h3>Biggest holders</h3>${holders}${ATTRIB}</div>
     </div>
     <div class="report-foot">
       <span>Checked ${new Date(r.checkedAt).toLocaleString()} · <a href="${esc(r.coingeckoUrl)}" target="_blank" rel="noopener">View on GeckoTerminal</a> · <a href="https://solscan.io/token/${esc(r.mint)}" target="_blank" rel="noopener">Solscan</a></span>
-      <button class="ghost share" id="share">Copy link</button>
+      <span><a href="https://dial.to/?action=solana-action:${encodeURIComponent(`${location.origin}/api/actions/check/${r.mint}`)}" target="_blank" rel="noopener">Open as a Blink</a> <button class="ghost share" id="share">Copy share link</button></span>
     </div>`;
   $("#share").addEventListener("click", async () => {
-    await navigator.clipboard?.writeText(location.href).catch(() => {});
+    await navigator.clipboard?.writeText(`${location.origin}/t/${r.mint}`).catch(() => {});
     $("#share").textContent = "Link copied";
   });
 }
@@ -229,8 +230,8 @@ async function scanWallet(owner, push = true) {
           <span class="pill no-red-flags">${count("no-red-flags")} no red flags</span>
         </div>
       </div>
-      ${w.tokens.length ? `<ul class="w-list">${rows}</ul>` : '<p class="fine">No tokens found in this wallet (stablecoins and SOL are skipped).</p>'}
-      <p class="fine">Riskiest first. Click a token for the full check. Values are shown only where pools are deep enough to trust the price.${w.notScanned > 0 ? ` This wallet holds ${w.notScanned} more token${w.notScanned === 1 ? "" : "s"}; GutCheck checks the ${w.scanned} most valuable.` : ""}</p>
+      ${w.tokens.length ? `<ul class="w-list">${rows}</ul>` : '<p class="fine">No tokens to check in this wallet. (SOL and dollar stablecoins like USDC are skipped.)</p>'}
+      <p class="fine">Riskiest first. Tap a token to see why. Got tokens you never bought? Those are often scam airdrops: don't open their links or try to sell them. Values are shown only where the price can be trusted.${w.notScanned > 0 ? ` This wallet holds ${w.notScanned} more token${w.notScanned === 1 ? "" : "s"}; GutCheck checks the ${w.scanned} most valuable.` : ""}</p>
       ${ATTRIB}`;
   } catch (err) {
     el.innerHTML = `<div class="err">${esc(err.message)}</div>`;
@@ -246,9 +247,11 @@ $("#wallet").addEventListener("click", (e) => {
 
 function route() {
   const p = new URLSearchParams(location.search);
-  if (p.get("t")) {
-    $("#q").value = p.get("t");
-    checkToken(p.get("t"), false);
+  const path = location.pathname.match(/^\/t\/([1-9A-HJ-NP-Za-km-z]{32,44})$/);
+  const mint = path?.[1] ?? p.get("t");
+  if (mint) {
+    $("#q").value = mint;
+    checkToken(mint, false);
   } else if (p.get("w")) scanWallet(p.get("w"), false);
   else {
     $("#report").classList.add("hidden");

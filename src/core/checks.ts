@@ -27,8 +27,18 @@ export type VerdictLevel = "high-risk" | "caution" | "no-red-flags" | "not-enoug
 export interface Verdict {
   level: VerdictLevel;
   title: string;
+  /** What was found. */
   summary: string;
+  /** What it means for the person about to buy, in plain words. */
+  advice: string;
 }
+
+export const ADVICE: Record<VerdictLevel, string> = {
+  "high-risk": "Tokens that look like this often lose buyers their money. If you still buy, only use money you're ready to lose completely.",
+  caution: "Read the warnings below before you buy, and start with a small amount.",
+  "no-red-flags": "Nothing worrying found. Prices can still fall, so only buy what you can afford to lose.",
+  "not-enough-data": "We couldn't check enough. A token nobody can check is a risk in itself.",
+};
 
 export interface Inputs {
   info: CgTokenInfo | null;
@@ -86,7 +96,7 @@ export function evaluate(x: Inputs): { checks: Check[]; verdict: Verdict; establ
   const established = isEstablished(x.info, x.pools);
   const issuerRisk: Status = established ? "warn" : "bad";
   const issuerNote = established
-    ? " This token is listed and verified on CoinGecko, so this is likely a deliberate issuer control (common for stablecoins and tokenized assets), but you are trusting the issuer."
+    ? " This token is listed and verified on CoinGecko, so this is probably on purpose: stablecoins and tokenized stocks are built this way so the company behind them can follow the law. You are trusting that company."
     : "";
   const checks: Check[] = [];
 
@@ -100,10 +110,10 @@ export function evaluate(x: Inputs): { checks: Check[]; verdict: Verdict; establ
       question: "Can anyone create more of it?",
       status: has === null ? "unknown" : has ? issuerRisk : "ok",
       answer:
-        has === null ? "Couldn't check." : has ? `Yes. ${x.mint?.mintAuthority ? short(x.mint.mintAuthority) : "The creator"} can still mint new tokens.` : "No. The supply is fixed.",
+        has === null ? "Couldn't check." : has ? "Yes. Someone can still make new tokens whenever they like." : "No. The number of tokens is fixed for good.",
       detail: has
-        ? `New tokens can be created at any time, which can dilute what you hold or be dumped on buyers.${issuerNote}`
-        : "Nobody holds the mint authority, so no new tokens can ever be created.",
+        ? `New tokens can be made out of thin air and sold to buyers, which makes everyone else's tokens worth less.${issuerNote}${x.mint?.mintAuthority ? ` (The wallet that can do this: ${short(x.mint.mintAuthority)}.)` : ""}`
+        : "The permission to make new tokens has been given up, so nobody can ever create more.",
       sources: x.mint ? ["Solana"] : ["CoinGecko"],
     });
   }
@@ -118,12 +128,12 @@ export function evaluate(x: Inputs): { checks: Check[]; verdict: Verdict; establ
       id: "freeze", flag: "tokens can be frozen",
       question: "Can your tokens be frozen?",
       status: has === null ? "unknown" : frozenByDefault ? "bad" : has ? issuerRisk : "ok",
-      answer: has === null ? "Couldn't check." : has ? "Yes. Someone can freeze holders' tokens." : "No.",
+      answer: has === null ? "Couldn't check." : has ? "Yes. Someone can lock the tokens in your wallet." : "No. Nobody can lock your tokens.",
       detail: frozenByDefault
-        ? "New token accounts start frozen, so you may not be able to sell what you buy."
+        ? "Every new holder starts out locked, so you may not be able to sell or send what you buy."
         : has
-          ? `A frozen account can't sell or send. On unknown tokens this is a classic trap: you can buy but not sell.${issuerNote}`
-          : "Nobody holds the freeze authority.",
+          ? `Locked (frozen) tokens can't be sold or sent. On unknown tokens this is a classic trap: you can buy, but never sell.${issuerNote}`
+          : "Nobody has the power to freeze holders' tokens.",
       sources: x.mint ? ["Solana"] : ["CoinGecko"],
     });
   }
@@ -135,12 +145,10 @@ export function evaluate(x: Inputs): { checks: Check[]; verdict: Verdict; establ
       id: "delegate", flag: "tokens can be taken from wallets",
       question: "Can someone take tokens out of your wallet?",
       status: has === null ? "unknown" : has ? issuerRisk : "ok",
-      answer: has === null ? "Couldn't check." : has ? `Yes. ${short(x.mint!.permanentDelegate!)} can move or burn anyone's tokens.` : "No.",
+      answer: has === null ? "Couldn't check." : has ? "Yes. One wallet can move or destroy tokens in anyone's wallet." : "No.",
       detail: has
-        ? `This token has a "permanent delegate": an address that can move or burn tokens in any holder's wallet without asking.${issuerNote}`
-        : x.mint?.program === "token-2022"
-          ? "No permanent delegate is set on this token."
-          : "Classic SPL tokens can't have a permanent delegate.",
+        ? `This token was built so that one wallet (${short(x.mint!.permanentDelegate!)}) can take or destroy tokens from any holder, without asking.${issuerNote}`
+        : "Nobody can move tokens out of your wallet except you.",
       sources: ["Solana"],
     });
   }
@@ -158,28 +166,26 @@ export function evaluate(x: Inputs): { checks: Check[]; verdict: Verdict; establ
         if (s === "bad" || (s === "warn" && worst === "ok")) worst = s;
       };
       if (m.nonTransferable) {
-        issues.push("transfers are disabled");
+        issues.push("it can't be sent or sold at all");
         bump("bad");
       }
       if (m.transferFeeBps > 0) {
-        issues.push(`every transfer pays a ${pct(m.transferFeeBps / 100, 2)} fee`);
+        issues.push(`${pct(m.transferFeeBps / 100, 2)} is taken every time it moves`);
         bump(m.transferFeeBps >= LIMITS.feeBadBps ? "bad" : "warn");
       }
       if (m.transferFeeAuthority) {
-        issues.push("the fee can be changed later");
+        issues.push("someone can add or raise a fee later");
         bump("warn");
       }
       if (m.transferHookProgram) {
-        issues.push(`a program (${short(m.transferHookProgram)}) runs on every transfer and could block it`);
+        issues.push("extra code runs every time it moves, and could stop you selling");
         bump(issuerRisk);
       }
       status = worst;
       answer = issues.length ? `Yes: ${issues.join("; ")}.` : "No.";
       detail = issues.length
-        ? `Token-2022 settings on this token change what happens when you send or sell it.${worst !== "ok" ? issuerNote : ""}`
-        : m.program === "token-2022"
-          ? "No transfer fee or transfer program is set."
-          : "Classic SPL tokens have no transfer fees or transfer programs.";
+        ? `This token has built-in rules that run whenever you send or sell it.${m.transferHookProgram ? ` (The code: ${short(m.transferHookProgram)}.)` : ""}${worst !== "ok" ? issuerNote : ""}`
+        : "No hidden fees, and nothing extra runs when you send or sell it.";
     }
     checks.push({ id: "transfer", flag: "transfer fees or rules", question: "Are there hidden fees or rules on transfers?", status, answer, detail, sources: ["Solana"] });
   }
@@ -190,24 +196,24 @@ export function evaluate(x: Inputs): { checks: Check[]; verdict: Verdict; establ
     const honeypot = x.info?.isHoneypot === "yes";
     let status: Status = "unknown";
     let answer = "Couldn't run the test.";
-    let detail = "We ask Jupiter for a quote to buy a small amount, then a quote to sell it straight back. No trade is made.";
+    let detail = "We ask Jupiter, Solana's biggest trading service, what you'd get for buying $100 and then selling it straight back. Nothing is actually bought.";
     if (s?.failure === "no-buy-route") {
       status = "bad";
-      answer = "No. There's no route to even buy it.";
-      detail = "Jupiter, which routes across Solana's exchanges, found no way to trade this token.";
+      answer = "No. There's no way to even buy it.";
+      detail = "Jupiter, which searches every Solana exchange, found nowhere to trade this token.";
     } else if (s?.failure === "no-sell-route") {
       status = "bad";
-      answer = `No. You could buy $${s.usdIn}, but there's no route to sell it back.`;
-      detail = "A buy route but no sell route is how many scam tokens trap buyers.";
+      answer = `No. You could buy $${s.usdIn} of it, but there's no way to sell it back.`;
+      detail = "Being able to buy but not sell is how many scam tokens trap people.";
     } else if (s && s.roundTripLossPct !== null) {
       const loss = s.roundTripLossPct;
       status = loss >= LIMITS.roundTripBad ? "bad" : loss >= LIMITS.roundTripWarn ? "warn" : "ok";
       answer = `Yes. $${s.usdIn} in would come back as $${s.usdBack!.toFixed(2)}, losing ${loss < 0.1 ? "under 0.1%" : pct(loss)}.`;
-      detail = `${detail} The loss is the trading fees and price impact you'd pay both ways${loss >= LIMITS.roundTripWarn ? "; above 3% usually means thin liquidity or a hidden tax" : ""}. A quote can't detect every trap, which is why the on-chain checks above matter too.`;
+      detail = `${detail} The loss is trading fees plus the price moving against you, both ways${loss >= LIMITS.roundTripWarn ? ". Losing more than 3% usually means very little money behind the token, or a hidden tax" : ""}. This test can't catch every trap, which is why the other checks matter too.`;
     }
     if (honeypot) {
       status = "bad";
-      answer = "CoinGecko flags this token as a honeypot (you may not be able to sell).";
+      answer = "CoinGecko flags this token as a trap: people may not be able to sell it.";
     }
     checks.push({ id: "sell", flag: "hard to sell back", question: "Can you sell it back?", status, answer, detail, sources: honeypot ? ["CoinGecko", "Jupiter"] : ["Jupiter"] });
   }
@@ -217,16 +223,16 @@ export function evaluate(x: Inputs): { checks: Check[]; verdict: Verdict; establ
     const p = x.pools;
     const liq = p ? totalLiquidity(p) : null;
     checks.push({
-      id: "liquidity", flag: "little money in its pools",
-      question: "How much money is in its trading pools?",
+      id: "liquidity", flag: "little money behind it",
+      question: "Is there real money behind it?",
       status: liq === null ? "unknown" : liq < LIMITS.liquidityBad ? "bad" : liq < LIMITS.liquidityWarn ? "warn" : "ok",
-      answer: liq === null ? "Couldn't check." : p!.length === 0 ? "None. It has no trading pools." : `${usd(liq)} across ${p!.length} pool${p!.length === 1 ? "" : "s"}.`,
+      answer: liq === null ? "Couldn't check." : p!.length === 0 ? "No. There's nowhere to trade it." : `${usd(liq)} is available to trade against${p!.length > 1 ? `, across ${p!.length} markets` : ""}.`,
       detail:
         liq === null
           ? ""
           : liq < LIMITS.liquidityWarn
-            ? "Thin pools mean big price swings on small trades, and the pool can be emptied by whoever added the money."
-            : `The largest pool is ${p![0]!.name} on ${p![0]!.dex} with ${usd(p![0]!.reserveUsd)}.`,
+            ? "With so little money behind it, even small sales crash the price, and whoever put the money in can pull it out (a \"rug pull\")."
+            : `Plenty of money to buy and sell against. The biggest market is ${p![0]!.name} on ${p![0]!.dex}, with ${usd(p![0]!.reserveUsd)}.`,
       sources: ["CoinGecko"],
     });
   }
@@ -241,11 +247,11 @@ export function evaluate(x: Inputs): { checks: Check[]; verdict: Verdict; establ
       id: "age", flag: "brand new",
       question: "How long has it been trading?",
       status: hours === null ? "unknown" : hours < LIMITS.ageBadHours ? "bad" : hours < LIMITS.ageWarnHours ? "warn" : "ok",
-      answer: hours === null ? "Couldn't tell." : `Its oldest pool was created ${ago} ago.`,
+      answer: hours === null ? "Couldn't tell." : `It started trading ${ago} ago.`,
       detail:
         hours !== null && hours < LIMITS.ageWarnHours
-          ? "Most rug pulls happen in a token's first days. New tokens have no track record."
-          : "Age alone proves nothing, but older tokens have a track record you can check.",
+          ? "Most scams happen in a token's first days, before anyone can check its history."
+          : "Age alone proves nothing, but an older token has a history you can look up.",
       sources: ["CoinGecko"],
     });
   }
@@ -265,7 +271,7 @@ export function evaluate(x: Inputs): { checks: Check[]; verdict: Verdict; establ
       detail:
         top10 === null
           ? ""
-          : `If a few wallets sell, the price falls hard.${biggest ? ` The largest holds ${pct(biggest.pct)}${biggest.label ? ` (${biggest.label})` : ""}.` : ""} Some of these may be trading pools or exchanges, which isn't a risk by itself.${established && top10 >= LIMITS.top10Warn ? " For an established token these are usually exchanges and the issuer." : ""}`,
+          : `If a few big holders sell, the price falls hard.${biggest ? ` The biggest holds ${pct(biggest.pct)}${biggest.label ? ` (${biggest.label})` : ""}.` : ""} Some of these may be exchanges or trading pools, which isn't a risk by itself.${established && top10 >= LIMITS.top10Warn ? " For a token like this they're usually exchanges and the company behind it." : ""}`,
       sources: ["CoinGecko"],
     });
   }
@@ -277,8 +283,8 @@ export function evaluate(x: Inputs): { checks: Check[]; verdict: Verdict; establ
       id: "creator", flag: "the creator holds a lot",
       question: "Does the creator still hold a lot?",
       status: dev === null ? "unknown" : dev >= LIMITS.devBad ? "bad" : dev >= LIMITS.devWarn ? "warn" : "ok",
-      answer: dev === null ? "Unknown." : `The creator's wallet holds ${pct(dev)} of the supply.`,
-      detail: dev !== null && dev >= LIMITS.devWarn ? "A creator holding a large share can sell into buyers at any moment." : "CoinGecko tracks the wallet that created the token.",
+      answer: dev === null ? "Unknown." : dev < 0.05 ? "No. The creator holds none of it." : `The creator holds ${pct(dev)} of all the tokens.`,
+      detail: dev !== null && dev >= LIMITS.devWarn ? "A creator with a big pile can sell it on buyers at any moment." : "CoinGecko tracks the wallet that created the token.",
       sources: ["CoinGecko"],
     });
   }
@@ -301,7 +307,7 @@ export function evaluate(x: Inputs): { checks: Check[]; verdict: Verdict; establ
         const fall = change !== null && change <= LIMITS.dropWarn;
         const dumping = sellers >= 20 && sellers >= buyers * 2;
         status = drop ? "bad" : fall || dumping ? "warn" : "ok";
-        answer = `${sellers.toLocaleString("en-US")} sellers and ${buyers.toLocaleString("en-US")} buyers in 24h${change !== null ? `; price ${change >= 0 ? "up" : "down"} ${pct(Math.abs(change))}` : ""}.`;
+        answer = `In the last day, ${sellers.toLocaleString("en-US")} people sold and ${buyers.toLocaleString("en-US")} bought${change !== null ? `; the price is ${change >= 0 ? "up" : "down"} ${pct(Math.abs(change))}` : ""}.`;
       }
     }
     checks.push({
@@ -309,7 +315,7 @@ export function evaluate(x: Inputs): { checks: Check[]; verdict: Verdict; establ
       question: "Is everyone selling?",
       status,
       answer,
-      detail: status === "ok" ? "No sign of a sell-off in the last 24 hours." : status === "unknown" ? "" : "Heavy selling or a sharp fall can mean insiders are leaving.",
+      detail: status === "ok" ? "No sign of a rush to sell in the last day." : status === "unknown" ? "" : "When far more people sell than buy, or the price falls fast, early holders may be cashing out.",
       sources: ["CoinGecko"],
     });
   }
@@ -324,13 +330,13 @@ export function verdictOf(checks: Check[]): Verdict {
   const list = (cs: Check[]) => cs.map((c) => c.flag).join(", ");
   if (bad.length) {
     const also = warn.length ? ` Also: ${list(warn)}.` : "";
-    return { level: "high-risk", title: "High risk", summary: `${bad.length} serious warning${bad.length === 1 ? "" : "s"}: ${list(bad)}.${also}` };
+    return { level: "high-risk", title: "High risk", summary: `${bad.length} serious warning${bad.length === 1 ? "" : "s"}: ${list(bad)}.${also}`, advice: ADVICE["high-risk"] };
   }
   if (unknown.length >= 4) {
-    return { level: "not-enough-data", title: "Not enough data", summary: `${unknown.length} of ${checks.length} checks couldn't run. Treat an unknown token as risky.` };
+    return { level: "not-enough-data", title: "Not enough data", summary: `${unknown.length} of ${checks.length} checks couldn't run.`, advice: ADVICE["not-enough-data"] };
   }
   if (warn.length) {
-    return { level: "caution", title: "Be careful", summary: `${warn.length} thing${warn.length === 1 ? "" : "s"} to look at: ${list(warn)}.` };
+    return { level: "caution", title: "Be careful", summary: `${warn.length} thing${warn.length === 1 ? "" : "s"} to look at: ${list(warn)}.`, advice: ADVICE.caution };
   }
-  return { level: "no-red-flags", title: "No red flags found", summary: "Every check passed. That isn't a guarantee: always size your trade to what you can afford to lose." };
+  return { level: "no-red-flags", title: "No red flags found", summary: "All ten checks passed. That isn't a guarantee.", advice: ADVICE["no-red-flags"] };
 }

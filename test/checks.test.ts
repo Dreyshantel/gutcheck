@@ -69,12 +69,13 @@ describe("verdict", () => {
     expect(r.checks.every((c) => c.status === "ok")).toBe(true);
     expect(r.verdict.level).toBe("no-red-flags");
     expect(r.verdict.summary).toMatch(/isn't a guarantee/);
+    expect(r.verdict.advice).toMatch(/afford to lose/);
   });
 
   it("any serious warning makes it high risk, and lists the minor ones too", () => {
     const r = evaluate(base({ pools: [pool({ createdAt: daysAgo(0.1), reserveUsd: 50_000 })] }));
     expect(r.verdict.level).toBe("high-risk");
-    expect(r.verdict.summary).toBe("1 serious warning: brand new. Also: little money in its pools.");
+    expect(r.verdict.summary).toBe("1 serious warning: brand new. Also: little money behind it.");
   });
 
   it("warnings without serious ones mean be careful", () => {
@@ -100,7 +101,7 @@ describe("issuer controls", () => {
     expect(byId(r.checks, "mint").status).toBe("bad");
     expect(byId(r.checks, "freeze").status).toBe("bad");
     expect(byId(r.checks, "delegate").status).toBe("bad");
-    expect(byId(r.checks, "delegate").answer).toMatch(/can move or burn anyone's tokens/);
+    expect(byId(r.checks, "delegate").answer).toMatch(/can move or destroy tokens in anyone's wallet/);
   });
 
   it("are only a warning on an established token (listed on CoinGecko, $1M+ liquidity or verified)", () => {
@@ -152,14 +153,14 @@ describe("transfer rules (Token-2022)", () => {
     expect(byId(evaluate(base({ mint: mint({ program: "token-2022", transferFeeBps: 100 }) })).checks, "transfer").status).toBe("warn");
     const big = byId(evaluate(base({ mint: mint({ program: "token-2022", transferFeeBps: 500 }) })).checks, "transfer");
     expect(big.status).toBe("bad");
-    expect(big.answer).toMatch(/5\.00% fee/);
+    expect(big.answer).toMatch(/5\.00% is taken every time it moves/);
     expect(byId(evaluate(base({ mint: mint({ program: "token-2022", nonTransferable: true }) })).checks, "transfer").status).toBe("bad");
   });
 
   it("a fee that can be changed later is a warning", () => {
     const c = byId(evaluate(base({ mint: mint({ program: "token-2022", transferFeeAuthority: "A" }) })).checks, "transfer");
     expect(c.status).toBe("warn");
-    expect(c.answer).toMatch(/the fee can be changed later/);
+    expect(c.answer).toMatch(/someone can add or raise a fee later/);
   });
 
   it("a transfer program is serious on an unknown token", () => {
@@ -181,7 +182,7 @@ describe("sell test", () => {
   it("no sell route is serious", () => {
     const c = status({ ...sell, usdBack: null, roundTripLossPct: null, sellRoute: [], failure: "no-sell-route" });
     expect(c.status).toBe("bad");
-    expect(c.answer).toMatch(/no route to sell it back/);
+    expect(c.answer).toMatch(/no way to sell it back/);
   });
 
   it("CoinGecko's honeypot flag overrides a clean quote", () => {
@@ -201,13 +202,13 @@ describe("market checks", () => {
   it("liquidity thresholds, summed across pools", () => {
     expect(check({ pools: [pool({ reserveUsd: 5_000 }), pool({ reserveUsd: 4_000 })] }, "liquidity").status).toBe("bad");
     expect(check({ pools: [pool({ reserveUsd: 60_000 }), pool({ reserveUsd: 50_000 })] }, "liquidity").status).toBe("ok");
-    expect(check({ pools: [] }, "liquidity").answer).toBe("None. It has no trading pools.");
+    expect(check({ pools: [] }, "liquidity").answer).toBe("No. There's nowhere to trade it.");
   });
 
   it("age uses the oldest pool", () => {
     expect(check({ pools: [pool({ createdAt: daysAgo(0.5) }), pool({ createdAt: daysAgo(3) })] }, "age").status).toBe("warn");
-    expect(check({ pools: [pool({ createdAt: daysAgo(0.02) })] }, "age").answer).toBe("Its oldest pool was created less than an hour ago.");
-    expect(check({ pools: [pool({ createdAt: daysAgo(30) })] }, "age").answer).toBe("Its oldest pool was created 30 days ago.");
+    expect(check({ pools: [pool({ createdAt: daysAgo(0.02) })] }, "age").answer).toBe("It started trading less than an hour ago.");
+    expect(check({ pools: [pool({ createdAt: daysAgo(30) })] }, "age").answer).toBe("It started trading 30 days ago.");
   });
 
   it("holder concentration and creator share", () => {

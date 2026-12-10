@@ -3,15 +3,21 @@ import fastifyStatic from "@fastify/static";
 import rateLimit from "@fastify/rate-limit";
 import { fileURLToPath } from "node:url";
 import { z } from "zod";
+import { loadIndexHtml, registerActions } from "./actions.ts";
 import { Service } from "./service.ts";
 import { isSolanaAddress, UserFacingError } from "./sources/solana.ts";
 
-const address = z.string().trim().refine(isSolanaAddress, "That isn't a Solana address.");
+const address = z
+  .string()
+  .trim()
+  .refine(isSolanaAddress, "That doesn't look like a Solana address. It should be a long code of letters and numbers, like DezXAZ8z7P…pPB263.");
 
 export async function buildApp(service: Service) {
-  const app = Fastify({ logger: { level: process.env.LOG_LEVEL ?? "info" }, disableRequestLogging: true });
+  const app = Fastify({ logger: { level: process.env.LOG_LEVEL ?? "info" }, disableRequestLogging: true, trustProxy: true });
   await app.register(rateLimit, { max: 120, timeWindow: "1 minute" });
-  await app.register(fastifyStatic, { root: fileURLToPath(new URL("../public", import.meta.url)) });
+  // index: false: "/" and "/t/<mint>" are served below with link-preview tags.
+  await app.register(fastifyStatic, { root: fileURLToPath(new URL("../public", import.meta.url)), index: false });
+  registerActions(app, service, loadIndexHtml());
 
   app.get("/api/health", async () => ({ ok: true }));
   app.get("/api/status", async () => service.status());

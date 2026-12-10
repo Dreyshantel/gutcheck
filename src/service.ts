@@ -60,7 +60,7 @@ export class Service {
   async resolve(query: string): Promise<{ mint: string } | { matches: CgSearchHit[] }> {
     const q = query.trim();
     if (isSolanaAddress(q)) return { mint: q };
-    if (q.length < 2) throw new UserFacingError("Type at least 2 characters, or paste a token address.", 400);
+    if (q.length < 2) throw new UserFacingError("Type at least 2 letters of the name, or paste the token's address.", 400);
     return { matches: await this.cg.search(q) };
   }
 
@@ -74,7 +74,7 @@ export class Service {
       settle<CgHolder[]>(this.cg.topHolders(mint)),
       settle<SellTest>(sellTest(mint, this.cfg.sellTestUsd)),
     ]);
-    if (chain === "not-a-mint") throw new UserFacingError("That address isn't a token. Paste the token's mint address (the CA).", 400);
+    if (chain === "not-a-mint") throw new UserFacingError("That address belongs to a wallet or an app, not a token. Paste the token's own address instead.", 400);
     if (!info && !pools?.length && !chain) throw new UserFacingError("Couldn't find this token on CoinGecko or Solana.", 404);
 
     const missing: string[] = [];
