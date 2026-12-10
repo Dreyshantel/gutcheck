@@ -63,7 +63,7 @@ Without an API key the app runs on GeckoTerminal, CoinGecko's public onchain API
 - **Live mint checks.** For every token, GutCheck reads the mint account straight from Solana RPC (`getAccountInfo`, `jsonParsed`): mint authority, freeze authority, supply, and the Token-2022 extensions that can hurt a buyer: permanent delegate, transfer fee and fee authority, transfer hook, non-transferable, and default-frozen accounts. These are fresher than any indexed data.
 - **Sell test through Jupiter.** Jupiter routes across Solana's DEXes (Raydium, Orca, Meteora, Pump and more). GutCheck asks it for a $100 buy quote and then a quote to sell exactly those tokens back, which shows whether there is a way out and what it costs. No trade is made.
 - **Wallet scan.** Connect Phantom, Solflare or Backpack (or paste any address). GutCheck reads every token account the wallet owns, from both the classic SPL Token and Token-2022 programs (`getTokenAccountsByOwner`), values them with CoinGecko prices, and checks the 20 most valuable. It is read-only: GutCheck never asks for a signature, and never holds keys or funds.
-- **Solana Actions and Blinks** (spec v2.4). [`/actions.json`](https://gutcheck-49qc.onrender.com/actions.json) maps the home page and every share link `/t/<token>` to the Actions API, so a GutCheck link becomes a Blink in X and Blink-aware wallets. The first card has a "paste a token address" box; pressing **Check** chains (a `post` action, no transaction) to a card with the verdict image, the summary, a box to check another token and a link to the full report. Try it on [dial.to](https://dial.to/?action=solana-action:https://gutcheck-49qc.onrender.com/api/actions/check).
+- **Solana Actions and Blinks** (spec v2.4). [`/actions.json`](https://gutcheck-49qc.onrender.com/actions.json) maps the home page and every share link `/t/<token>` to the Actions API, so a GutCheck link becomes a Blink in X and Blink-aware wallets. The first card has a "paste a token address" box; pressing **Check** chains (a `post` action, no transaction) to a card with the verdict image, the summary, a box to check another token and a link to the full report. Try it at [**/blink**](https://gutcheck-49qc.onrender.com/blink): Dialect's public Blink viewer (dial.to) is paused and the Blinks Inspector (blinks.xyz) is offline, so GutCheck ships its own small Blink viewer ([`public/blink.js`](public/blink.js)). It runs exactly the requests a Blink client makes: `GET /actions.json`, `GET` the action, `POST` the input, then follows the chained `next` action, with a log of every request and response.
 
 ![The GutCheck Blink's verdict card](docs/blink.png)
 
@@ -114,6 +114,7 @@ npm run typecheck
 | `GET`, `POST /api/actions/check[/{mint}]` | The Blink: intro card, and the verdict card for a token |
 | `GET /api/card/{mint}.png` | The verdict as an image (1200×630, or `?shape=square` 1000×1000) |
 | `GET /t/{mint}` | Share page: the report, with link-preview tags showing the verdict |
+| `GET /blink[?t={mint}]` | GutCheck's Blink in a minimal Actions client |
 | `GET /api/status` | Which CoinGecko plan and Solana RPC are in use |
 
 ## Project layout
@@ -137,7 +138,7 @@ test/                    Vitest unit tests
 - Top-holder lists include pools, exchanges and burn addresses, so a high top-10 share isn't always a risk; the detail text says so.
 - The wallet scan checks up to 20 tokens per wallet (the most valuable ones). Stablecoins and wrapped SOL are skipped.
 - Token values are shown only when the token's pools hold at least $10K, because a price from an empty pool can value dust at millions.
-- X shows Blinks only for sites registered with Dialect's Actions registry; until then a GutCheck link on X shows the verdict as a normal link preview, and the Blink itself runs on dial.to and in Blink-aware wallets.
+- X shows Blinks only for sites registered with Dialect's Actions registry; until then a GutCheck link on X shows the verdict as a normal link preview, and the Blink runs in GutCheck's own viewer at `/blink` and in Blink-aware clients.
 
 ## Built during the hackathon
 

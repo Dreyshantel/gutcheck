@@ -170,7 +170,7 @@ function renderReport(r) {
     </div>
     <div class="report-foot">
       <span>Checked ${new Date(r.checkedAt).toLocaleString()} · <a href="${esc(r.coingeckoUrl)}" target="_blank" rel="noopener">View on GeckoTerminal</a> · <a href="https://solscan.io/token/${esc(r.mint)}" target="_blank" rel="noopener">Solscan</a></span>
-      <span><a href="https://dial.to/?action=solana-action:${encodeURIComponent(`${location.origin}/api/actions/check/${r.mint}`)}" target="_blank" rel="noopener">Open as a Blink</a> <button class="ghost share" id="share">Copy share link</button></span>
+      <span><a href="/blink?t=${esc(r.mint)}" target="_blank" rel="noopener">Open as a Blink</a> <button class="ghost share" id="share">Copy share link</button></span>
     </div>`;
   $("#share").addEventListener("click", async () => {
     await navigator.clipboard?.writeText(`${location.origin}/t/${r.mint}`).catch(() => {});

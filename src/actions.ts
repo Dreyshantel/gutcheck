@@ -194,6 +194,17 @@ export function registerActions(app: FastifyInstance, service: Service, indexHtm
     );
   });
 
+  // The Blink viewer: a minimal Actions client for GutCheck's own Blink.
+  const blinkHtml = loadPage("blink.html");
+  app.get("/blink", async (req, reply) => {
+    const origin = originOf(req);
+    const mint = (req.query as { t?: string }).t;
+    const image = mint && isSolanaAddress(mint) ? `${origin}/api/card/${mint}.png` : `${origin}/api/card/intro.png`;
+    return reply.type("text/html; charset=utf-8").send(
+      blinkHtml.replace("</head>", `  <meta property="og:title" content="GutCheck as a Solana Blink" />\n  <meta property="og:image" content="${escAttr(image)}" />\n  <meta name="twitter:card" content="summary_large_image" />\n</head>`),
+    );
+  });
+
   app.get("/t/:mint", async (req, reply) => {
     const { mint } = z.object({ mint: mintParam }).parse(req.params);
     const origin = originOf(req);
@@ -208,6 +219,10 @@ export function registerActions(app: FastifyInstance, service: Service, indexHtm
     }
     return reply.type("text/html; charset=utf-8").send(page(req, { title, description, image: `${origin}/api/card/${mint}.png`, url: `${origin}/t/${mint}` }));
   });
+}
+
+export function loadPage(name: string): string {
+  return readFileSync(new URL(`../public/${name}`, import.meta.url), "utf8");
 }
 
 export function loadIndexHtml(): string {

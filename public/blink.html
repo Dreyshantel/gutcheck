@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>GutCheck Blink viewer</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f766e'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11' stroke='white' stroke-width='3.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="/styles.css" />
+  <style>
+    .bv { width: min(520px, 100% - 32px); margin: 24px auto 48px; }
+    .bv-intro { color: var(--muted); font-size: 14.5px; margin: 0 0 16px; }
+    .blink { background: #fff; border: 1px solid var(--line); border-radius: 20px; overflow: hidden; box-shadow: 0 14px 40px -24px rgba(23, 32, 29, 0.45); }
+    .blink-head { display: flex; align-items: center; gap: 8px; padding: 10px 14px; font-size: 13px; color: var(--muted); border-bottom: 1px solid var(--line); }
+    .blink-head .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); }
+    .blink img.icon { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; background: var(--bg); }
+    .blink-body { padding: 16px 18px 18px; }
+    .blink-body h2 { font-size: 19px; margin-bottom: 6px; }
+    .blink-body p { margin: 0 0 14px; color: var(--muted); font-size: 14.5px; }
+    .blink-row { display: flex; gap: 8px; margin-top: 8px; }
+    .blink-row input { flex: 1; min-width: 0; font: inherit; font-size: 14px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; }
+    .blink-row button { white-space: nowrap; }
+    .blink .full { width: 100%; margin-top: 8px; }
+    .blink-msg { font-size: 13.5px; margin-top: 10px; }
+    .blink-msg.err { color: var(--bad); }
+    .blink-msg.ok { color: var(--ok); }
+    .bv-log { margin-top: 18px; font-size: 12.5px; color: var(--muted); }
+    .bv-log summary { cursor: pointer; }
+    .bv-log pre { white-space: pre-wrap; word-break: break-all; background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 10px; max-height: 260px; overflow: auto; }
+  </style>
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="/"><span class="logo" aria-hidden="true"><svg viewBox="0 0 32 32"><rect width="32" height="32" rx="8" /><path d="M9 16.5l4.5 4.5L23 11" /></svg></span>GutCheck</a>
+    <a class="ghost" href="/" style="text-decoration:none;color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:9px 16px">Full site</a>
+  </header>
+  <main class="bv">
+    <p class="bv-intro">This is GutCheck as a <b>Solana Blink</b>: the card a wallet or X shows when someone shares a GutCheck link. This page runs the same Solana Actions requests a Blink client does (spec v2.4), so you can try it here. Nothing to connect or sign.</p>
+    <div id="blink" class="blink" aria-live="polite"><div class="loading"><div class="spinner"></div>Loading the Blink…</div></div>
+    <details class="bv-log"><summary>Show the Actions requests</summary><pre id="log"></pre></details>
+  </main>
+  <footer class="foot"><span>Market data provided by <a href="https://www.coingecko.com/en/api?utm_source=gutcheck&amp;utm_medium=referral" target="_blank" rel="noopener">CoinGecko</a></span><span>· Solana Actions spec v2.4</span></footer>
+  <script src="/blink.js"></script>
+</body>
+</html>

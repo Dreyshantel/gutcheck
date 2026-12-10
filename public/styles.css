@@ -33,6 +33,9 @@ button.ghost { background: transparent; border-color: var(--line); color: var(--
 button.ghost:hover { background: #fff; }
 
 .top { display: flex; align-items: center; justify-content: space-between; padding: 16px clamp(16px, 4vw, 40px); }
+.top-links { display: flex; align-items: center; gap: 14px; }
+.ghost-link { font-size: 15px; color: var(--ink); text-decoration: none; }
+.ghost-link:hover { color: var(--brand); }
 .brand { display: flex; align-items: center; gap: 10px; font-weight: 750; font-size: 19px; color: var(--ink); text-decoration: none; letter-spacing: -0.01em; }
 .logo svg { width: 30px; height: 30px; display: block; }
 .logo rect { fill: var(--brand); }
