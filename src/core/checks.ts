@@ -202,7 +202,7 @@ export function evaluate(x: Inputs): { checks: Check[]; verdict: Verdict; establ
     } else if (s && s.roundTripLossPct !== null) {
       const loss = s.roundTripLossPct;
       status = loss >= LIMITS.roundTripBad ? "bad" : loss >= LIMITS.roundTripWarn ? "warn" : "ok";
-      answer = `Yes. $${s.usdIn} in would come back as $${s.usdBack!.toFixed(2)}, losing ${pct(loss)}.`;
+      answer = `Yes. $${s.usdIn} in would come back as $${s.usdBack!.toFixed(2)}, losing ${loss < 0.1 ? "under 0.1%" : pct(loss)}.`;
       detail = `${detail} The loss is the trading fees and price impact you'd pay both ways${loss >= LIMITS.roundTripWarn ? "; above 3% usually means thin liquidity or a hidden tax" : ""}. A quote can't detect every trap, which is why the on-chain checks above matter too.`;
     }
     if (honeypot) {

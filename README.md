@@ -6,7 +6,7 @@ Or connect your wallet and GutCheck checks every token you already hold, riskies
 
 Built for the CoinGecko API × Superteam **Long Tail** hackathon, Consumer Apps track.
 
-- **Live app:** https://gutcheck.onrender.com
+- **Live app:** https://gutcheck-49qc.onrender.com
 - **Demo video:** _added at submission_
 
 ![A token check: verdict and the ten checks](docs/check.jpg)

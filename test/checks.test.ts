@@ -172,6 +172,7 @@ describe("sell test", () => {
 
   it("grades the round-trip loss", () => {
     expect(status({ ...sell, roundTripLossPct: LIMITS.roundTripWarn - 0.1 }).status).toBe("ok");
+    expect(status({ ...sell, usdBack: 99.97, roundTripLossPct: 0.03 }).answer).toBe("Yes. $100 in would come back as $99.97, losing under 0.1%.");
     expect(status({ ...sell, roundTripLossPct: LIMITS.roundTripWarn }).status).toBe("warn");
     expect(status({ ...sell, usdBack: 88, roundTripLossPct: 12 }).status).toBe("bad");
     expect(status({ ...sell, usdBack: 88, roundTripLossPct: 12 }).answer).toBe("Yes. $100 in would come back as $88.00, losing 12.0%.");
