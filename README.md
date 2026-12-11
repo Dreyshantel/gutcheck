@@ -9,7 +9,7 @@ It also works where people find tokens: every check is a **Solana Blink**, so it
 Built for the CoinGecko API × Superteam **Long Tail** hackathon, Consumer Apps track.
 
 - **Live app:** https://gutcheck-49qc.onrender.com
-- **Demo video:** _added at submission_
+- **Demo video (2:34):** https://youtu.be/9ufuaLUNsIc
 
 ![A token check: verdict and the ten checks](docs/check.jpg)
 ![Wallet scan: every token in a wallet, riskiest first](docs/wallet.jpg)
